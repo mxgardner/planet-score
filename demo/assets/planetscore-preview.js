@@ -7,11 +7,13 @@
  *   runtime.sendMessage  → background listeners (as if from tab 1)
  *   tabs.sendMessage     → content-script listeners
  *   storage.sync/local   → localStorage;  storage.session → memory
- *   action.setBadge*     → the floating toolbar button in the corner
+ *   action.setBadge*     → the extension toolbar pinned to the top of the page
  *
  * If the real extension is installed it marks the page (see src/content.js)
  * and this preview stays off, so the two never run at once.
  */
+
+import { formatCount, formatKg } from '/src/lib/estimate.js';
 
 const TAB_ID = 1;
 const STORAGE_PREFIX = 'planetscore-preview:';
@@ -129,10 +131,20 @@ export const fakeChrome = {
   scripting: { executeScript: async () => [] },
 };
 
-// ── Toolbar button + popup ───────────────────────────────────────────────────
+// ── Toolbar (top of page) + popup ───────────────────────────────────────────
 
+const GRADE_COLORS = { A: '#1a7f37', B: '#4d9a2a', C: '#b58a00', D: '#d4661c', E: '#c2312b' };
+// Same key src/background.js stores each tab's result under.
+const RESULT_KEY = `tab:${TAB_ID}`;
+
+let bar = null;
 let launcher = null;
 let panel = null;
+let result = null; // the background's stored result for this tab
+let ready = false;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function renderLauncher() {
   if (!launcher) return;
@@ -142,6 +154,35 @@ function renderLauncher() {
   chip.style.background = badge.color;
   launcher.title = badge.title;
   launcher.setAttribute('aria-label', `${badge.title}. Open the PlanetScore popup`);
+}
+
+function summaryHtml() {
+  if (!ready) return '<span class="ps-hint">Loading PlanetScore…</span>';
+  if (!result) {
+    return '<span class="ps-hint">Open any product to see its carbon footprint here.</span>';
+  }
+  if (!result.ok) {
+    return '<span class="ps-hint">PlanetScore couldn\'t find a price for this product.</span>';
+  }
+  return `
+    <span class="ps-grade" style="background:${GRADE_COLORS[result.grade]}">${result.grade}</span>
+    <span class="ps-figures">
+      <span class="ps-kg">≈ ${esc(formatKg(result.kg))} CO₂e</span>
+      <span class="ps-sub">Grade ${result.grade}: ${esc(result.gradeLabel.toLowerCase())} carbon per dollar
+        <span class="ps-wide">· like driving ${esc(formatCount(result.miles))} miles</span></span>
+    </span>`;
+}
+
+function renderToolbar({ flash = false } = {}) {
+  if (!bar) return;
+  bar.querySelector('.ps-summary').innerHTML = summaryHtml();
+  bar.classList.toggle('has-score', Boolean(result?.ok));
+  renderLauncher();
+  if (flash && result?.ok) {
+    bar.classList.remove('ps-flash');
+    void bar.offsetWidth; // restart the animation
+    bar.classList.add('ps-flash');
+  }
 }
 
 async function openPopup() {
@@ -169,34 +210,37 @@ async function openPopup() {
 }
 
 function closePopup() {
+  if (panel.hidden) return;
   panel.hidden = true;
   panel.querySelector('iframe').srcdoc = '';
   launcher.setAttribute('aria-expanded', 'false');
 }
 
+/** Browser-style extension toolbar pinned to the top of the page. */
 function mountUi() {
-  const root = document.createElement('div');
-  root.className = 'ps-preview';
-  root.innerHTML = `
-    <div class="ps-panel" role="dialog" aria-label="PlanetScore popup" hidden>
-      <div class="ps-panel-bar">
-        <span>Extension popup <span class="ps-muted">(preview)</span></span>
-        <button class="ps-close" aria-label="Close">✕</button>
-      </div>
-      <iframe title="PlanetScore popup"></iframe>
+  bar = document.createElement('div');
+  bar.className = 'ps-toolbar';
+  bar.innerHTML = `
+    <div class="ps-inner">
+      <span class="ps-tag" title="This store runs the real PlanetScore extension code, no install needed">
+        <span aria-hidden="true">🧩</span> Extension preview</span>
+      <button class="ps-launcher" aria-expanded="false" aria-haspopup="dialog">
+        <span class="ps-icon"><img src="/icons/icon32.png" alt="" width="24" height="24"><span class="ps-chip" hidden></span></span>
+        <span class="ps-name">PlanetScore</span>
+        <span class="ps-summary" aria-live="polite"></span>
+        <span class="ps-open">Details <span aria-hidden="true">▾</span></span>
+      </button>
     </div>
-    <button class="ps-launcher" aria-expanded="false">
-      <img src="/icons/icon32.png" alt="" width="22" height="22">
-      <span class="ps-name">PlanetScore</span>
-      <span class="ps-chip" hidden></span>
-    </button>`;
-  document.body.append(root);
-  launcher = root.querySelector('.ps-launcher');
-  panel = root.querySelector('.ps-panel');
+    <div class="ps-panel" role="dialog" aria-label="PlanetScore popup" hidden>
+      <iframe title="PlanetScore popup"></iframe>
+    </div>`;
+  document.body.prepend(bar);
+  launcher = bar.querySelector('.ps-launcher');
+  panel = bar.querySelector('.ps-panel');
   launcher.addEventListener('click', () => (panel.hidden ? openPopup() : closePopup()));
-  root.querySelector('.ps-close').addEventListener('click', closePopup);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) closePopup(); });
-  renderLauncher();
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePopup(); });
+  document.addEventListener('click', (e) => { if (!bar.contains(e.target)) closePopup(); });
+  renderToolbar();
 }
 
 // ── Boot ─────────────────────────────────────────────────────────────────────
@@ -213,18 +257,31 @@ function loadContentScript() {
 }
 
 async function start() {
+  // Show the toolbar straight away so the page doesn't jump when it appears.
+  mountUi();
+
   // Content scripts run at document_idle, i.e. by window load; give a real one
   // a moment to mark the page before deciding to stand in for it.
   await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
   await new Promise((r) => setTimeout(r, 300));
-  if (document.documentElement.dataset.planetscoreExtension) return;
+  if (document.documentElement.dataset.planetscoreExtension) {
+    bar.remove();
+    return;
+  }
 
   window.__planetscorePreview = { chrome: fakeChrome };
   Object.defineProperty(window, 'chrome', { value: fakeChrome, configurable: true, writable: true });
-  mountUi();
+  storageListeners.push((changes, area) => {
+    if (area !== 'session' || !(RESULT_KEY in changes)) return;
+    result = changes[RESULT_KEY].newValue ?? null;
+    ready = true;
+    renderToolbar({ flash: true });
+  });
   registering = 'background';
   await import('/src/background.js');
   await loadContentScript();
+  // Give the content script's first scan a moment before leaving "Loading…".
+  setTimeout(() => { ready = true; renderToolbar(); }, 400);
 }
 
 start().catch((error) => console.error('PlanetScore preview:', error));

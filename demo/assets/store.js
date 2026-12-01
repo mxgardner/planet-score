@@ -123,7 +123,7 @@ function renderHome() {
   }).join('');
   main.innerHTML = `
     <div class="hero"><div><h1>Shop the demo store</h1>
-      <p>Open any product to see its PlanetScore carbon estimate. The PlanetScore button in the corner opens the extension popup, no install needed.</p></div></div>
+      <p>Open any product to see its PlanetScore carbon estimate. The PlanetScore toolbar at the top shows the score as you shop. Click it for the full extension popup, no install needed.</p></div></div>
     <div class="tiles">${tiles}</div>
     <section class="row"><h2>Today's deals</h2>
       <div class="scroller">${deals.map(productCard).join('')}</div></section>`;
