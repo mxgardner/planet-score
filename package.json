@@ -1,0 +1,23 @@
+{
+  "name": "planetscore",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Chrome extension that estimates the carbon footprint of Amazon products from EPA supply-chain emission factors.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test",
+    "build:data": "node scripts/build-data.mjs",
+    "build:icons": "python3 scripts/make-icons.py",
+    "package": "npm run check && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0"
+  }
+}

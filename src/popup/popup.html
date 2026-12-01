@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PlanetScore</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header class="header">
+    <img src="../../icons/icon48.png" alt="" width="22" height="22">
+    <h1>PlanetScore</h1>
+  </header>
+
+  <main>
+    <section id="state-loading" class="state" aria-busy="true">
+      <p class="muted">Loading…</p>
+    </section>
+
+    <section id="state-empty" class="state" hidden>
+      <div class="empty">
+        <p class="empty-title" id="empty-title">No product detected</p>
+        <p class="muted" id="empty-body">Open a product page on Amazon.com to see an estimate of its carbon footprint.</p>
+      </div>
+    </section>
+
+    <section id="state-result" class="state" hidden>
+      <p class="product-title" id="product-title"></p>
+      <p class="muted small" id="product-price"></p>
+
+      <div class="score" id="score">
+        <div class="grade" id="grade" aria-hidden="true"></div>
+        <div>
+          <div class="kg"><span class="muted">≈</span> <span id="kg"></span> <span class="unit">CO₂e</span></div>
+          <div class="muted small" id="grade-label"></div>
+        </div>
+      </div>
+
+      <ol class="scale" aria-label="Carbon per dollar scale, A (lowest) to E (highest)">
+        <li data-grade="A">A</li><li data-grade="B">B</li><li data-grade="C">C</li><li data-grade="D">D</li><li data-grade="E">E</li>
+      </ol>
+
+      <div class="equivalents">
+        <div class="eq"><strong id="eq-miles"></strong><span class="muted small">miles driven in an average car</span></div>
+        <div class="eq"><strong id="eq-phones"></strong><span class="muted small">smartphone charges</span></div>
+      </div>
+
+      <div class="field">
+        <label for="category">Category</label>
+        <select id="category"></select>
+      </div>
+      <div class="field" id="material-field" hidden>
+        <label for="material">Main material</label>
+        <select id="material"></select>
+      </div>
+      <p class="muted small" id="detected-note"></p>
+
+      <details class="method">
+        <summary>How is this calculated?</summary>
+        <p id="calc"></p>
+        <p class="muted small">
+          This is a spend-based estimate: the item's price multiplied by the average greenhouse gas
+          emissions per dollar for its industry, covering the supply chain up to the point of sale.
+          It does not include shipping to you, use or disposal, and it can't tell one brand from another. Use it to compare
+          categories, not specific products.
+        </p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <label class="toggle">
+      <input type="checkbox" id="show-on-page">
+      <span>Show score on product pages</span>
+    </label>
+    <a id="source-link" class="small" target="_blank" rel="noopener">Data: U.S. EPA</a>
+  </footer>
+</body>
+</html>
