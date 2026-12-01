@@ -26,11 +26,11 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.amazon.com/*"],
+      "matches": ["https://www.amazon.com/*", "http://localhost/*"],
       "js": ["src/content.js"],
       "run_at": "document_idle"
     }
   ],
-  "host_permissions": ["https://www.amazon.com/*"],
+  "host_permissions": ["https://www.amazon.com/*", "http://localhost/*"],
   "permissions": ["storage", "scripting"]
 }

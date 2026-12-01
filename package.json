@@ -13,6 +13,8 @@
     "check": "npm run lint && npm test",
     "build:data": "node scripts/build-data.mjs",
     "build:icons": "python3 scripts/make-icons.py",
+    "demo": "node scripts/demo-server.mjs",
+    "build:demo": "node scripts/build-demo.mjs",
     "package": "npm run check && node scripts/package.mjs"
   },
   "devDependencies": {

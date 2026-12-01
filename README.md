@@ -49,7 +49,18 @@ npm install        # ESLint (the only dev dependency)
 npm test           # unit tests (node:test)
 npm run lint
 npm run package    # lint + test, then zip to dist/planetscore-<version>.zip for the Chrome Web Store
+npm run demo       # demo store at http://localhost:8080 (PORT=… to change)
 ```
+
+### Demo store
+
+`demo/` is **Cartly**, a made-up store for trying the extension without Amazon. It has a home page, search with filters and sorting, product pages with size/color variants that change the price in place, and a cart and checkout that run only in your browser.
+
+Product pages use the same element IDs the content script reads on Amazon (`#productTitle`, the breadcrumb trail, `.priceToPay .a-offscreen`, `input#ASIN`). The 28 products in `demo/assets/catalog.js` cover a range of categories and grades. To try it: run `npm run demo`, reload the unpacked extension, and open any product.
+
+**PlanetScore runs on the store without installing anything.** [demo/assets/planetscore-preview.js](demo/assets/planetscore-preview.js) loads the extension's own `src/background.js`, `src/content.js` and `src/popup/popup.html` unchanged. A small fake `chrome.*` API stands in for the browser: messages, storage, and a toolbar button in the bottom-right corner that shows the badge and opens the real popup. If the real extension is installed, its content script marks the page (localhost only) and the preview stays off, so you see the real extension instead.
+
+The development manifest also matches `http://localhost/*` so the extension runs on the demo store. `npm run package` removes the localhost entries from the zipped manifest, so the Web Store build only asks for amazon.com.
 
 ### Project layout
 
@@ -64,7 +75,9 @@ src/lib/factors.js          GENERATED emission factors (subset of the EPA datase
 data/source/                EPA source CSV
 scripts/build-data.mjs      Regenerates src/lib/factors.js from the CSV
 scripts/make-icons.py       Renders icons/icon*.png from icons/leaf-source.png (stdlib only)
-scripts/package.mjs         Builds the Web Store zip
+scripts/package.mjs         Builds the Web Store zip (strips localhost matches)
+scripts/demo-server.mjs     Serves demo/ on localhost
+demo/                       Cartly demo store; runs the extension in-page as a preview
 test/                       Unit tests
 ```
 

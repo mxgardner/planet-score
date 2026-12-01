@@ -9,6 +9,10 @@
   window.__planetscore?.destroy?.();
   document.getElementById(HOST_ID)?.remove();
 
+  // Tell the local demo store the real extension is running, so its built-in
+  // preview (demo/assets/planetscore-preview.js) stays off. Not set on Amazon.
+  if (location.hostname === 'localhost') document.documentElement.dataset.planetscoreExtension = 'true';
+
   const PRICE_SELECTORS = [
     '#corePriceDisplay_desktop_feature_div .priceToPay .a-offscreen',
     '#corePrice_feature_div .priceToPay .a-offscreen',

@@ -12,6 +12,10 @@ export default [
     },
   },
   {
+    files: ['demo/**/*.js'],
+    languageOptions: { sourceType: 'module', globals: globals.browser },
+  },
+  {
     files: ['src/content.js'],
     languageOptions: { sourceType: 'script' },
   },
